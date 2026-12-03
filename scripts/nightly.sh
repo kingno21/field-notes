@@ -1,5 +1,5 @@
 #!/bin/bash
-# The 03:00 JST run. For each registered client project (or the ones given as
+# The 03:00 local-time run. For each registered client project (or the ones given as
 # arguments) it collects GitHub data without AI, then makes one headless Claude
 # run inside wiki/ that ingests new raw files and writes the day's report:
 #   Mon: Monday plan · Tue–Fri: morning brief · Sat: weekly review + lint
@@ -9,7 +9,6 @@
 # touches only that client's wiki. Token use per run goes to wiki/state/runs.log.
 # Usage: nightly.sh [project dir...]   (default: ~/.config/field-notes/projects)
 set -u
-export TZ=Asia/Tokyo
 
 here=$(cd "$(dirname "$0")" && pwd)
 today=$(date +%F)
@@ -56,7 +55,7 @@ run_one() {
   started=$(date +%s)
 
   local prompt
-  prompt="You are the nightly maintainer of this client wiki. Today is $today (JST). Follow CLAUDE.md exactly.
+  prompt="You are the nightly maintainer of this client wiki. Today is $today. Follow CLAUDE.md exactly.
 
 Tasks:
 $(tasks)

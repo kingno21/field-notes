@@ -4,11 +4,10 @@
 # Writes raw/github/<today>.md (your PRs and reviews since <since>) and
 # raw/metrics/<today>.json (team PR metrics, last 28 days vs the 28 before).
 # Only repos listed in GH_REPOS (wiki/config.sh) are queried, so one client's
-# data never mixes with another's. Dates are Asia/Tokyo.
+# data never mixes with another's. Dates use the Mac's local time zone.
 # Reviews by AI and automation accounts are not counted as human review: a default
 # list of common AI reviewers, plus REVIEW_BOTS (space-separated logins) from config.sh.
 set -u
-export TZ=Asia/Tokyo
 
 wiki=$1
 since=$2

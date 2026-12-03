@@ -6,9 +6,8 @@
 # Runs on startup, /clear and resume. The full brief shows on the first session of
 # the day; later sessions and resumes get one line.
 # With --print it writes the brief as plain text (used by /brief) and ignores that rule.
-# Dates are Asia/Tokyo, matching the 03:00 JST schedule.
+# Dates use the Mac's local time zone, the same clock the 03:00 schedule uses.
 set -u
-export TZ=Asia/Tokyo
 
 wiki="${CLAUDE_PROJECT_DIR:-$PWD}/wiki"
 [ -f "$wiki/CLAUDE.md" ] || exit 0

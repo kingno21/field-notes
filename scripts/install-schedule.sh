@@ -1,6 +1,6 @@
 #!/bin/bash
 # Installs the launchd job that runs nightly.sh every day at 03:00 Mac local time,
-# which is JST on this Mac. Does nothing if the job is already loaded.
+# so the run follows the Mac's own time zone. Does nothing if the job is already loaded.
 # launchd runs a missed job when the Mac wakes from sleep, but not if it was off.
 set -eu
 

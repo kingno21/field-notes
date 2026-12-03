@@ -1,10 +1,9 @@
 #!/bin/bash
-# Stop hook: the end-of-day note prompt. On weekdays after 17:00 JST, in a project
+# Stop hook: the end-of-day note prompt. On weekdays after 17:00 local time, in a project
 # with ./wiki, if today's note does not exist yet, it creates the note from the
 # template and tells the person once. Creating the file is what stops the reminder
 # from repeating. Plain text only: no AI call, no tokens.
 set -u
-export TZ=Asia/Tokyo
 
 wiki="${CLAUDE_PROJECT_DIR:-$PWD}/wiki"
 [ -f "$wiki/CLAUDE.md" ] || exit 0

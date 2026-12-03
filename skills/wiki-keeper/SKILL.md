@@ -12,7 +12,7 @@ The nightly 03:00 run does the heavy work. During the day, keep token use small:
 ## What the user may ask
 
 - **Questions about the client or the week:** answer from `wiki/pages/`, citing the page and its sources.
-- **"Write my daily note" or a note in their own words:** write it to `wiki/raw/notes/YYYY-MM-DD.md` (JST date) as Did / Learned / Decided / Blocked. Use only what the user said. This is the only file in `raw/` you may write.
+- **"Write my daily note" or a note in their own words:** write it to `wiki/raw/notes/YYYY-MM-DD.md` (local date) as Did / Learned / Decided / Blocked. Use only what the user said. This is the only file in `raw/` you may write.
 - **Add a decision, risk, issue, or suggestion:** write it to the page listed in "Where things go" in `wiki/CLAUDE.md`, with the source, and update `index.md` and `log.md`.
 - **Meeting brief:** one screen with pending decisions, questions to ask, suggestions ready to raise (from `value/suggestions.md` and the latest weekly review), what was delivered since the last meeting, and open questions waiting on the client.
 

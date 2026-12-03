@@ -5,7 +5,6 @@
 # Safe to run again: it never overwrites an existing file, and a rerun refreshes
 # the nightly scripts that launchd runs.
 set -eu
-export TZ=Asia/Tokyo
 
 project=$(cd "$1" && pwd)
 root=$(cd "$(dirname "$0")/.." && pwd)
