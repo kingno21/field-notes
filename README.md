@@ -33,6 +33,8 @@ Requires `gh` (logged in), `jq`, and `claude` on the Mac.
 
 ## Set up a client project
 
+For a full checklist with checks and known problems, see [docs/SETUP.md](docs/SETUP.md).
+
 1. Start a Claude Code session in the client's project folder.
 2. Run `/wiki-init`. It:
    - creates `wiki/` with the whole layout below,
