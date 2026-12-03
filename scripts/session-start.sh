@@ -3,7 +3,8 @@
 # Shows today's brief to the person (systemMessage) and gives the model only a
 # one-line pointer, so showing the brief costs almost no tokens. It never calls
 # the AI: if the 03:00 run did not write a brief, it says so and stops.
-# The full brief shows on the first session of the day; later sessions get one line.
+# Runs on startup, /clear and resume. The full brief shows on the first session of
+# the day; later sessions and resumes get one line.
 # With --print it writes the brief as plain text (used by /brief) and ignores that rule.
 # Dates are Asia/Tokyo, matching the 03:00 JST schedule.
 set -u

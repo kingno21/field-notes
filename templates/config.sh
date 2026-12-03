@@ -1,2 +1,3 @@
 GH_REPOS=""
 MODEL="sonnet"
+REVIEW_BOTS=""

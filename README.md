@@ -44,7 +44,11 @@ Requires `gh` (logged in), `jq`, and `claude` on the Mac.
    ```bash
    GH_REPOS="owner/repo other-owner/other-repo"
    MODEL="sonnet"
+   REVIEW_BOTS="our-review-gate"
    ```
+   `REVIEW_BOTS` lists the client's own automated reviewers, so their reviews are not
+   counted as human review. Common AI reviewers (Copilot, Claude, Cursor, Devin,
+   CodeRabbit, Gemini, Sourcery, any `*bot*`) are skipped already.
 4. Write what you already know about the client in `wiki/pages/business/business.md`.
 
 Running `/wiki-init` again never overwrites your files. It only refreshes the nightly scripts.

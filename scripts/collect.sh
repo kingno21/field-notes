@@ -5,6 +5,8 @@
 # raw/metrics/<today>.json (team PR metrics, last 28 days vs the 28 before).
 # Only repos listed in GH_REPOS (wiki/config.sh) are queried, so one client's
 # data never mixes with another's. Dates are Asia/Tokyo.
+# Reviews by AI and automation accounts are not counted as human review: a default
+# list of common AI reviewers, plus REVIEW_BOTS (space-separated logins) from config.sh.
 set -u
 export TZ=Asia/Tokyo
 
@@ -12,7 +14,10 @@ wiki=$1
 since=$2
 today=$(date +%F)
 GH_REPOS=""
+REVIEW_BOTS=""
 . "$wiki/config.sh"
+bots="bot|copilot|^claude$|^cursor$|devin|coderabbit|gemini-code-assist|sourcery"
+for b in $REVIEW_BOTS; do bots="$bots|^$b\$"; done
 [ -n "$GH_REPOS" ] || { echo "collect: GH_REPOS empty in $wiki/config.sh, skipping GitHub"; exit 0; }
 mkdir -p "$wiki/raw/github" "$wiki/raw/metrics"
 
@@ -31,12 +36,21 @@ activity() {
 
 # Prints JSON PR metrics for one repo merged in a search window: count, median
 # hours from open to merge, median hours from open to the first human review by
-# someone else (bot and Copilot reviews would make the wait look like zero).
+# someone else (AI and bot reviews would make the wait look like zero).
+# Uses GraphQL search in pages of 25 with only the review fields it needs, because
+# `gh pr list --json reviews` times out (HTTP 504) on busy repos. GitHub search
+# returns at most 1000 PRs per window, and only the first 20 reviews of each PR.
 window() {
   local repo=$1 range=$2
-  gh pr list --repo "$repo" --state merged --search "merged:$range" --limit 300 \
-    --json createdAt,mergedAt,author,reviews |
-  jq '
+  gh api graphql --paginate -F q="repo:$repo is:pr is:merged merged:$range" -f query='
+    query($q: String!, $endCursor: String) {
+      search(query: $q, type: ISSUE, first: 25, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes { ... on PullRequest { createdAt mergedAt author { login }
+          reviews(first: 20) { nodes { author { login } submittedAt } } } }
+      }
+    }' --jq '.data.search.nodes[] | .reviews = .reviews.nodes' |
+  jq -s --arg bots "$bots" '
     def median: sort | if length == 0 then null
       elif length % 2 == 1 then .[length / 2 | floor]
       else (.[length / 2 - 1] + .[length / 2]) / 2 end | if . then (. * 10 | round) / 10 else . end;
@@ -45,7 +59,7 @@ window() {
       merged: length,
       cycle_hours_median: [.[] | hours(.createdAt; .mergedAt)] | median,
       first_review_hours_median: [.[] | .author.login as $me | .createdAt as $c
-        | [.reviews[] | select(.author.login != $me and (.author.login | test("bot|copilot"; "i") | not)) | .submittedAt] | min
+        | [.reviews[] | select(.author != null) | select(.author.login != $me and (.author.login | test($bots; "i") | not)) | .submittedAt] | min
         | select(.) | hours($c; .)] | median
     }'
 }
