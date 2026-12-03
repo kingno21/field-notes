@@ -43,6 +43,7 @@ mkdir -p "$wiki"/.claude "$wiki"/state \
 
 copy CLAUDE.md CLAUDE.md
 copy settings.json .claude/settings.json
+copy sources.conf sources.conf
 if [ ! -e "$wiki/config.sh" ]; then
   sed "s#^GH_REPOS=.*#GH_REPOS=\"$(detect_repo)\"#" "$root/templates/config.sh" > "$wiki/config.sh"
 fi
@@ -85,7 +86,7 @@ esac
 mkdir -p "$home_cfg/bin"
 touch "$home_cfg/projects"
 grep -qxF "$project" "$home_cfg/projects" || echo "$project" >> "$home_cfg/projects"
-cp "$root/scripts/nightly.sh" "$root/scripts/collect.sh" "$home_cfg/bin/"
+command cp -f "$root/scripts/nightly.sh" "$root/scripts/collect.sh" "$root/scripts/sources.sh" "$home_cfg/bin/"
 bash "$root/scripts/install-schedule.sh"
 
 . "$wiki/config.sh"

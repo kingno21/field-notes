@@ -118,6 +118,27 @@ This note is the only file in wiki/raw/ you may write.
 
 If the note already exists, the 17:00 reminder does not appear. That is by design.
 
+## 6b. Add more sources (optional)
+
+Edit `wiki/sources.conf` (examples inside the file, details in the README):
+
+| Source | Line to add | Cost |
+|---|---|---|
+| A local folder of specs or ADRs | `dir specs ./repo-a/docs` | No tokens |
+| Generated docs (codegraph, OpenAPI) | `cmd codegraph <command that prints text>` | No tokens |
+| Google Drive | `cmd drive rclone cat remote:path/file.md` | No tokens |
+| Slack, Notion, Drive through MCP | `mcp slack Messages in #dev since {since}` plus `MCP_CONFIG` and `MCP_ALLOW` in `config.sh` | Tokens every night |
+
+Test `dir` and `cmd` lines without AI:
+
+```bash
+bash ~/.config/field-notes/bin/sources.sh /path/to/client/wiki
+```
+
+Upgrading an existing wiki from an older version: copy the plugin's `templates/settings.json`
+to `wiki/.claude/settings.json` (it lets the run write `raw/mcp/`), copy `templates/sources.conf`
+to `wiki/`, and add `MCP_CONFIG=""` and `MCP_ALLOW=""` to `wiki/config.sh`.
+
 ## 7. Overnight and next morning
 
 | When | What happens |

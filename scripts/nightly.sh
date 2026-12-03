@@ -7,6 +7,9 @@
 # Claude runs with project settings only (wiki/.claude/settings.json blocks edits
 # to raw/ and CLAUDE.md, and blocks Bash and web tools) and no MCP servers, so it
 # touches only that client's wiki. Token use per run goes to wiki/state/runs.log.
+# Extra sources from wiki/sources.conf: dir and cmd lines are pulled by sources.sh
+# (no AI); mcp lines become a fetch step for this run, using only the servers in
+# MCP_CONFIG and the tools in MCP_ALLOW (config.sh), written to raw/mcp/<name>/.
 # Usage: nightly.sh [project dir...]   (default: ~/.config/field-notes/projects)
 set -u
 
@@ -37,6 +40,8 @@ run_one() {
   local project=$1 wiki="$1/wiki"
   [ -f "$wiki/CLAUDE.md" ] || { echo "$today: skip $project (no wiki/CLAUDE.md)"; return; }
   MODEL=sonnet
+  MCP_CONFIG=""
+  MCP_ALLOW=""
   . "$wiki/config.sh"
   mkdir -p "$wiki/state"
   local marker="$wiki/state/last-ingest"
@@ -44,6 +49,7 @@ run_one() {
   since=$(cat "$wiki/state/last-run" 2>/dev/null || date -v-1d +%F)
 
   bash "$here/collect.sh" "$wiki" "$since" < /dev/null
+  bash "$here/sources.sh" "$wiki" < /dev/null
 
   local new
   if [ -e "$marker" ]; then
@@ -54,10 +60,22 @@ run_one() {
   local started
   started=$(date +%s)
 
+  local fetch="" mcp_flags=(--strict-mcp-config)
+  if [ -n "$MCP_CONFIG" ] && [ -f "$wiki/sources.conf" ]; then
+    fetch=$(awk -v d="$today" -v s="$since" '$1 == "mcp" { name = $2; $1 = $2 = ""; sub(/^ +/, ""); gsub(/\{since\}/, s); printf "- %s → write to raw/mcp/%s/%s.md: %s\n", name, name, d, $0 }' "$wiki/sources.conf")
+  fi
+  if [ -n "$fetch" ]; then
+    mcp_flags+=(--mcp-config "${MCP_CONFIG/#\~/$HOME}")
+    [ -n "$MCP_ALLOW" ] && mcp_flags+=(--allowedTools "$MCP_ALLOW")
+    fetch="Before the tasks, fetch these sources with the MCP tools. Read only: never send, post, react, edit, or delete anything. Write each result as short Markdown with links to the originals, then ingest it with the other new files:
+$fetch
+"
+  fi
+
   local prompt
   prompt="You are the nightly maintainer of this client wiki. Today is $today. Follow CLAUDE.md exactly.
 
-Tasks:
+${fetch}Tasks:
 $(tasks)
 
 New raw files since the last run:
@@ -67,7 +85,7 @@ Read only what the tasks need. Do not ask questions; nobody is awake. Finish wit
 
   local out
   out=$(cd "$wiki" && claude -p "$prompt" --model "$MODEL" \
-    --setting-sources project --strict-mcp-config --permission-mode acceptEdits \
+    --setting-sources project "${mcp_flags[@]}" --permission-mode acceptEdits \
     --no-session-persistence --output-format json < /dev/null 2>&1)
 
   if echo "$out" | jq -e '.is_error == false' >/dev/null 2>&1; then

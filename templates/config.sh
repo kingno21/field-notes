@@ -1,3 +1,5 @@
 GH_REPOS=""
 MODEL="sonnet"
 REVIEW_BOTS=""
+MCP_CONFIG=""
+MCP_ALLOW=""

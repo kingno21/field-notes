@@ -1,7 +1,14 @@
 {
   "permissions": {
     "deny": [
-      "Edit(./raw/**)",
+      "Edit(./raw/notes/**)",
+      "Edit(./raw/github/**)",
+      "Edit(./raw/metrics/**)",
+      "Edit(./raw/meetings/**)",
+      "Edit(./raw/docs/**)",
+      "Edit(./raw/local/**)",
+      "Edit(./raw/cmd/**)",
+      "Edit(./sources.conf)",
       "Edit(./CLAUDE.md)",
       "Edit(./config.sh)",
       "Edit(./.claude/**)",

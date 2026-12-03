@@ -12,7 +12,11 @@ to the client's repo.
   - `github/YYYY-MM-DD.md`: the engineer's PRs and reviews, collected without AI.
   - `metrics/YYYY-MM-DD.json`: team PR metrics (last 28 days vs the 28 before).
   - `meetings/`, `docs/`: meeting notes, specs, links to documents.
-- `pages/`: everything you write. Only write here.
+  - `local/<name>/`: copies of local folders listed in `sources.conf` (specs, ADRs, generated docs).
+  - `cmd/<name>/YYYY-MM-DD.md`: output of commands listed in `sources.conf`.
+  - `mcp/<name>/YYYY-MM-DD.md`: what the nightly run fetched from SaaS (Slack, Notion, Drive).
+    The only place in `raw/` you may write, and only when a run asks you to fetch.
+- `pages/`: everything you write. Only write here (and `raw/mcp/` when fetching).
 - `state/`: run markers. Do not edit.
 
 ## Rules
@@ -32,6 +36,8 @@ to the client's repo.
 8. **Language:** English. Keep client terms, names, and IDs exactly as the client writes them.
 9. **Empty or template-only notes** (only the headings) carry no information. Skip them.
 10. **Nothing leaves this folder.** Do not mention other clients or projects.
+11. **SaaS sources are read-only.** When fetching through MCP, never send, post, react,
+    edit, or delete anything. Skip private or personal messages that are not about the work.
 
 ## Page frontmatter
 

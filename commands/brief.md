@@ -4,4 +4,4 @@ allowed-tools: Bash(bash:*)
 ---
 !`bash "${CLAUDE_PLUGIN_ROOT}/scripts/session-start.sh" --print`
 
-Show the text above to the user exactly as it is. Add nothing.
+Your whole reply must be the brief above, copied exactly in full. Do not summarize, shorten, or add anything.

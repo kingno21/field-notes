@@ -23,7 +23,7 @@ shown="$wiki/state/shown-$today"
 # last month's review.
 compose() {
   if [ -s "$brief" ]; then
-    cat "$brief"
+    awk 'NR == 1 && /^---$/ { fm = 1; next } fm && /^---$/ { fm = 0; next } !fm' "$brief"
   else
     printf 'No brief for %s: the 03:00 run did not write one (Mac off or job failed).\n' "$today"
     printf 'To make it now (uses tokens): bash ~/.config/field-notes/bin/nightly.sh "%s"\n' "${CLAUDE_PROJECT_DIR:-$PWD}"

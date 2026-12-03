@@ -104,23 +104,64 @@ Running `/wiki-init` again never overwrites your files. It only refreshes the ni
 | See today's brief | Start a session in the project, or run `/brief` |
 | Ask about the client | "What's waiting on the vendor?", "Brief me for the client sync" |
 | Write your note | Fill in `wiki/raw/notes/YYYY-MM-DD.md` (Did / Learned / Decided / Blocked), or ask Claude: "write my daily note: …" |
-| Add sources | Put meeting notes in `wiki/raw/meetings/` and specs or links in `wiki/raw/docs/` |
+| Add a one-off source | Put meeting notes in `wiki/raw/meetings/` and specs or links in `wiki/raw/docs/`, or tell Claude "add this to the wiki: …" |
+| Add a source to pull every night | Add a line to `wiki/sources.conf` (below), or tell Claude "pull Slack #dev into the wiki every night" |
 
 The more notes and sources you add, the better the briefs get.
+
+## Add sources: local folders, commands, Slack, Notion, Drive
+
+`wiki/sources.conf` lists extra sources, one per line: `<type> <name> <value>`.
+They are pulled every night before the AI run.
+
+```
+dir  specs      ~/path/to/client/docs/specs
+dir  adr        ./repo-a/docs/adr
+cmd  codegraph  codegraph status
+cmd  drive      rclone cat client-drive:Notes/weekly.md
+mcp  slack      Messages in #dev and #release since {since}: decisions, incidents, questions to me
+mcp  notion     Pages in the "Project" space edited since {since}: specs and meeting notes
+```
+
+| Type | What it does | Lands in | Uses AI? |
+|---|---|---|---|
+| `dir` | Copies text files (md, txt, json, yaml, csv, html…, up to 200 KB) that changed since the last run | `raw/local/<name>/` | No |
+| `cmd` | Runs a command from the folder that holds `wiki/` and saves its output. Use it for generated docs (codegraph, OpenAPI), CLI exports, `rclone` for Google Drive | `raw/cmd/<name>/<date>.md` | No |
+| `mcp` | The 03:00 AI run reads a SaaS through an MCP server (Slack, Notion, Google Drive…) with your request. `{since}` becomes the last run's date | `raw/mcp/<name>/<date>.md` | Yes |
+
+**`mcp` sources need two settings** in `wiki/config.sh`, because the nightly run turns off
+every MCP server unless you name it:
+
+```bash
+MCP_CONFIG="~/.config/field-notes/mcp/client-a.json"   # only the servers this client needs
+MCP_ALLOW="mcp__slack__slack_read_channel,mcp__notion__notion-search"   # only read tools
+```
+
+- `MCP_CONFIG` is a normal MCP config file (`{"mcpServers": {...}}`), the same format as `.mcp.json`.
+- `MCP_ALLOW` lists the tools the run may call. List **read** tools only. The run is also told
+  never to send, post, react, edit or delete, but a tight list is the real guard.
+- Use a read-only token for each SaaS where you can.
+- `mcp` sources cost tokens every night; `dir` and `cmd` do not. Prefer `cmd` with a CLI export
+  when one exists.
+- Connectors you use on claude.ai are not available to the nightly run; it needs its own MCP server entry.
 
 ## Wiki layout
 
 ```
 <client project>/wiki/
 ├── CLAUDE.md                 rules and report formats the AI follows
-├── config.sh                 GH_REPOS, MODEL
+├── config.sh                 GH_REPOS, MODEL, REVIEW_BOTS, MCP_CONFIG, MCP_ALLOW
+├── sources.conf              extra sources pulled every night (dir, cmd, mcp)
 ├── .claude/settings.json     blocks AI edits to raw/ and shell/web tools
 ├── raw/                      sources; the AI never edits these
 │   ├── notes/YYYY-MM-DD.md       your daily note
 │   ├── github/YYYY-MM-DD.md      your PRs and reviews (collected without AI)
 │   ├── metrics/YYYY-MM-DD.json   team PR metrics, 28 days vs the 28 before
 │   ├── meetings/
-│   └── docs/
+│   ├── docs/
+│   ├── local/<name>/            copies of dir sources
+│   ├── cmd/<name>/              output of cmd sources
+│   └── mcp/<name>/              what the AI fetched from SaaS (the only raw/ folder it may write)
 ├── pages/                    written by AI, reviewed by you
 │   ├── index.md  log.md  overview.md
 │   ├── business/   business, future, glossary, faq
@@ -137,8 +178,10 @@ The more notes and sources you add, the better the briefs get.
 `~/.config/field-notes/bin/nightly.sh` runs at 03:00 Mac local time for each registered project:
 
 1. `collect.sh` fetches your PRs and reviews and the team PR metrics with `gh`. No AI.
+   `sources.sh` pulls the `dir` and `cmd` sources from `sources.conf`. No AI.
 2. One headless `claude -p` run inside `wiki/` ingests new raw files and writes the day's report.
-   - Runs with project settings only and no MCP servers.
+   - Runs with project settings only, and with no MCP servers unless `mcp` sources and `MCP_CONFIG` are set.
+   - Fetches `mcp` sources first, read-only, into `raw/mcp/`.
    - Cannot edit `raw/`, `CLAUDE.md` or `config.sh`, and cannot use the shell or the web.
 3. Token use is appended to `wiki/state/runs.log`.
 
@@ -206,6 +249,6 @@ field-notes/
 ├── hooks/hooks.json  SessionStart → session-start.sh, Stop → stop.sh
 ├── commands/         wiki-init.md, brief.md
 ├── skills/           wiki-keeper/SKILL.md
-├── scripts/          init.sh, install-schedule.sh, session-start.sh, stop.sh, collect.sh, nightly.sh
-└── templates/        CLAUDE.md, settings.json, config.sh (copied into each wiki/)
+├── scripts/          init.sh, install-schedule.sh, session-start.sh, stop.sh, collect.sh, sources.sh, nightly.sh
+└── templates/        CLAUDE.md, settings.json, config.sh, sources.conf (copied into each wiki/)
 ```
