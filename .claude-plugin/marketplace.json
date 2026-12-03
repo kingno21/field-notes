@@ -1,7 +1,17 @@
 {
   "name": "field-notes",
-  "owner": { "name": "kingno21" },
+  "owner": { "name": "kingno21", "url": "https://github.com/kingno21" },
+  "metadata": { "description": "field-notes: a per-client local wiki for freelance engineers, kept by AI overnight" },
   "plugins": [
-    { "name": "field-notes", "source": "./", "description": "Per-client local wiki kept by AI at 03:00 JST" }
+    {
+      "name": "field-notes",
+      "source": "./",
+      "description": "Per-client local wiki kept by AI at 03:00 JST",
+      "version": "0.1.0",
+      "author": { "name": "kingno21" },
+      "homepage": "https://github.com/kingno21/field-notes",
+      "category": "productivity",
+      "keywords": ["freelance", "wiki", "daily-brief"]
+    }
   ]
 }
