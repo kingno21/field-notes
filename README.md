@@ -31,7 +31,41 @@ In Claude Code:
 
 Requires `gh` (logged in), `jq`, and `claude` on the Mac.
 
-## Set up a client project
+## Let Claude Code set it up for you
+
+Start Claude Code in the client's folder (the one you normally work in) and paste this prompt.
+Claude installs the plugin if needed, creates the wiki, fills the config, checks the data,
+and seeds the first pages. It stops and asks before anything it is unsure about.
+
+```
+Set up the field-notes plugin for this client project. Follow docs/SETUP.md in
+https://github.com/kingno21/field-notes (or the local copy if the plugin is installed).
+
+1. If `claude plugin list` does not show field-notes@field-notes as enabled, tell me
+   the /plugin commands to run and wait for me.
+2. Decide where wiki/ goes: in this folder if it is a git repo, or beside the repos if
+   this folder is a workspace holding several repos. Tell me the path before creating it.
+3. Run the plugin's scripts/init.sh with this folder. Confirm wiki/ is not tracked by any
+   git repo here (git status in each repo).
+4. Set GH_REPOS in wiki/config.sh to every GitHub repo under this folder (from each
+   repo's origin remote). Show me the list.
+5. Find automated reviewers: for each repo, list reviewer logins on the last 100 merged PRs.
+   Put accounts that are clearly not people, and not already covered by the default list,
+   in REVIEW_BOTS. Show me the list and ask before saving it.
+6. Run collect.sh for the last 7 days and show me the metrics. Flag anything that looks
+   wrong (review wait near 0, a round merged count, errors).
+7. Fill wiki/pages/business/business.md from what you know of this project (README,
+   docs, code, our conversation). Short bullets; mark guesses "(guess)"; cite sources;
+   roles only, no opinions about people; never write in wiki/raw/.
+8. Finish with a short table: what was set up, what I should check, and what happens tonight.
+
+Do not commit anything to the client's repos.
+```
+
+Afterwards, check the business page for wrong guesses. Before you stop each day, ask the
+same session to "write today's note" (see [docs/SETUP.md](docs/SETUP.md#6-seed-the-wiki)).
+
+## Set up a client project by hand
 
 For a full checklist with checks and known problems, see [docs/SETUP.md](docs/SETUP.md).
 
