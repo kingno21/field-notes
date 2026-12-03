@@ -13,7 +13,16 @@ Use it as a checklist for each new client. Names and paths are placeholders.
 
 Check with `claude plugin list`: `field-notes@field-notes` should show `✔ enabled`.
 
-## 2. Create the client wiki
+## 2. Allow the 03:00 job to read your projects (macOS)
+
+If client projects live in `~/Desktop`, `~/Documents`, `~/Downloads` or iCloud Drive,
+macOS blocks background jobs from reading them. On the first run the job stalled until a
+permission prompt was answered, and the first file read failed with `Operation not permitted`.
+
+Fix it once: **System Settings → Privacy & Security → Full Disk Access → add `/bin/bash`**.
+Projects outside those folders need nothing.
+
+## 2b. Create the client wiki
 
 Run `/wiki-init` in a session started in the client's folder.
 
@@ -131,6 +140,7 @@ bash ~/.config/field-notes/bin/nightly.sh /path/to/client
 | Merged count stuck at 300 | `--limit 300` | Paged GraphQL search (GitHub caps a search at 1000) |
 | Busy repo's metrics query failed with HTTP 504 | `gh pr list --json reviews` fetches every review in full | Pages of 25 PRs, first 20 reviews each, only needed fields |
 | No brief message after restarting | The hook only ran on new sessions; the user resumes sessions | Hook also runs on resume |
+| First 03:00 run stalled, `Operation not permitted` | Project in `~/Desktop`, which macOS protects from background jobs | Give `/bin/bash` Full Disk Access; `/wiki-init` now warns |
 | Hook not found in a multi-repo workspace | Session started in a sub-repo | Start sessions from the folder holding `wiki/` |
 
 ## Before you publish anything from a wiki

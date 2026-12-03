@@ -31,6 +31,12 @@ In Claude Code:
 
 Requires `gh` (logged in), `jq`, and `claude` on the Mac.
 
+**macOS permission:** if your client projects live in `~/Desktop`, `~/Documents`,
+`~/Downloads` or iCloud Drive, macOS blocks background jobs from reading them. Give the
+03:00 job access once: **System Settings → Privacy & Security → Full Disk Access → add
+`/bin/bash`** (press ⌘⇧G in the file picker and type `/bin/bash`). Projects elsewhere,
+such as `~/work`, need nothing. `/wiki-init` warns you when a project is in a protected folder.
+
 ## Let Claude Code set it up for you
 
 Start Claude Code in the client's folder (the one you normally work in) and paste this prompt.
@@ -174,6 +180,7 @@ launchctl print gui/$(id -u)/local.field-notes | head
 
 | Symptom | Cause and fix |
 |---|---|
+| `Operation not permitted` in `~/Library/Logs/field-notes.log` | macOS blocked the job from a protected folder (Desktop, Documents, Downloads, iCloud). Give `/bin/bash` Full Disk Access (see Install). |
 | "No brief for today" | The Mac was off at 03:00 (a sleeping Mac runs the job on wake). Run `nightly.sh` by hand, or wait for tomorrow. |
 | GitHub sections are empty | `GH_REPOS` in `wiki/config.sh` is empty or wrong, or `gh` is not logged in. |
 | `HTTP 403 ... secondary rate limit` in the log | Too many GitHub searches in a short time. It clears in a few minutes. |

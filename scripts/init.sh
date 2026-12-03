@@ -75,6 +75,13 @@ else
   echo "git: not a git repo, nothing to exclude"
 fi
 
+case "$project" in
+  "$HOME/Desktop"*|"$HOME/Documents"*|"$HOME/Downloads"*|"$HOME/Library/Mobile Documents"*)
+    echo "NOTE: this project is in a folder macOS protects. The 03:00 job needs access to it:"
+    echo "      System Settings → Privacy & Security → Full Disk Access → add /bin/bash"
+    echo "      (or Files and Folders). Without it the nightly run stalls or fails." ;;
+esac
+
 mkdir -p "$home_cfg/bin"
 touch "$home_cfg/projects"
 grep -qxF "$project" "$home_cfg/projects" || echo "$project" >> "$home_cfg/projects"
