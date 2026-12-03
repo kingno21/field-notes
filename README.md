@@ -1,0 +1,162 @@
+# field-notes
+
+A Claude Code plugin that keeps a private, local wiki for each client project.
+Every night at 03:00 JST it turns your notes and GitHub activity into a morning brief,
+a weekly review with suggestions, and a monthly review. During work hours it never
+calls the AI, so it does not use your working token budget.
+
+## What you get
+
+| When | What appears |
+|---|---|
+| Tue–Fri morning | **Morning brief**: yesterday, where to start today, team pulse, things to watch |
+| Monday morning | **Monday plan**: last week's open items, this week's deadlines, suggestions to raise |
+| Monday (from Saturday's run) | **Weekly review**: issues found, up to 3 suggestions ready to send, what you can do more |
+| 1st of the month | **Monthly review**: goals vs reality, metrics vs last month, value delivered |
+| Weekdays after 17:00 | A one-time reminder to write today's note (no AI) |
+
+The brief shows when you start the first Claude Code session of the day in that project.
+
+## Install
+
+In Claude Code:
+
+```
+/plugin marketplace add /path/to/field-notes
+/plugin install field-notes@field-notes
+/reload-plugins
+```
+
+Requires `gh` (logged in), `jq`, and `claude` on the Mac.
+
+## Set up a client project
+
+1. Start a Claude Code session in the client's project folder.
+2. Run `/wiki-init`. It:
+   - creates `wiki/` with the whole layout below,
+   - adds `/wiki/` to `.git/info/exclude`, so the wiki is never committed to the client's repo,
+   - writes `GH_REPOS` in `wiki/config.sh` from the project's GitHub remote,
+   - registers the project in `~/.config/field-notes/projects`,
+   - installs the 03:00 launchd job (first time only).
+3. Check `wiki/config.sh`:
+   ```bash
+   GH_REPOS="owner/repo other-owner/other-repo"
+   MODEL="sonnet"
+   ```
+4. Write what you already know about the client in `wiki/pages/business/business.md`.
+
+Running `/wiki-init` again never overwrites your files. It only refreshes the nightly scripts.
+
+**Before you start:** check that the client's contract allows their data to be sent to Claude.
+
+## Daily use
+
+| Do | How |
+|---|---|
+| See today's brief | Start a session in the project, or run `/brief` |
+| Ask about the client | "What's waiting on the vendor?", "Brief me for the client sync" |
+| Write your note | Fill in `wiki/raw/notes/YYYY-MM-DD.md` (Did / Learned / Decided / Blocked), or ask Claude: "write my daily note: …" |
+| Add sources | Put meeting notes in `wiki/raw/meetings/` and specs or links in `wiki/raw/docs/` |
+
+The more notes and sources you add, the better the briefs get.
+
+## Wiki layout
+
+```
+<client project>/wiki/
+├── CLAUDE.md                 rules and report formats the AI follows
+├── config.sh                 GH_REPOS, MODEL
+├── .claude/settings.json     blocks AI edits to raw/ and shell/web tools
+├── raw/                      sources; the AI never edits these
+│   ├── notes/YYYY-MM-DD.md       your daily note
+│   ├── github/YYYY-MM-DD.md      your PRs and reviews (collected without AI)
+│   ├── metrics/YYYY-MM-DD.json   team PR metrics, 28 days vs the 28 before
+│   ├── meetings/
+│   └── docs/
+├── pages/                    written by AI, reviewed by you
+│   ├── index.md  log.md  overview.md
+│   ├── business/   business, future, glossary, faq
+│   ├── work/       scope, issues, risks, open-questions, incidents/, vendors/
+│   ├── team/       roles, performance, experiments, self
+│   ├── value/      delivered, suggestions
+│   ├── decisions/  one file per decision
+│   └── reports/    daily/, weekly/, monthly/, lint/
+└── state/                    run markers and runs.log (token use per run)
+```
+
+## How the nightly run works
+
+`~/.config/field-notes/bin/nightly.sh` runs at 03:00 Mac time (JST) for each registered project:
+
+1. `collect.sh` fetches your PRs and reviews and the team PR metrics with `gh`. No AI.
+2. One headless `claude -p` run inside `wiki/` ingests new raw files and writes the day's report.
+   - Runs with project settings only and no MCP servers.
+   - Cannot edit `raw/`, `CLAUDE.md` or `config.sh`, and cannot use the shell or the web.
+3. Token use is appended to `wiki/state/runs.log`.
+
+| Day | Report |
+|---|---|
+| Mon | Monday plan |
+| Tue–Fri | Morning brief |
+| Sat | Weekly review + lint (wiki health check) |
+| 1st of month | + Monthly review |
+| Sun | Nothing |
+
+Team metrics are PR-based: median time from open to merge, median wait for the first
+human review (bot and Copilot reviews are excluded), and PRs waiting over 2 days.
+
+## Cost
+
+A test run on a small wiki used about 16k new input tokens, 98k cached tokens, and
+5k output tokens: about **$0.13 at API prices**. Expect roughly **$4–5 per client per
+month**, more for busy clients with long notes. On a Claude subscription it counts
+toward your usage limits instead. Check real numbers in `wiki/state/runs.log`.
+
+## Commands
+
+```bash
+# Make today's brief now if the 03:00 run was missed (uses tokens)
+bash ~/.config/field-notes/bin/nightly.sh "/path/to/client/project"
+
+# Token use per run
+cat /path/to/client/project/wiki/state/runs.log
+
+# Nightly job log
+tail ~/Library/Logs/field-notes.log
+
+# Is the schedule loaded?
+launchctl print gui/$(id -u)/local.field-notes | head
+```
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| "No brief for today" | The Mac was off at 03:00 (a sleeping Mac runs the job on wake). Run `nightly.sh` by hand, or wait for tomorrow. |
+| GitHub sections are empty | `GH_REPOS` in `wiki/config.sh` is empty or wrong, or `gh` is not logged in. |
+| `HTTP 403 ... secondary rate limit` in the log | Too many GitHub searches in a short time. It clears in a few minutes. |
+| Changes to `scripts/nightly.sh` have no effect | launchd runs the copies in `~/.config/field-notes/bin/`. Run `/wiki-init` again to refresh them. |
+| `/wiki-init` says "STOP" | The project already has a `wiki/` folder that is not this plugin's. Rename one of them. |
+
+## Uninstall
+
+```bash
+launchctl bootout gui/$(id -u)/local.field-notes
+rm ~/Library/LaunchAgents/local.field-notes.plist
+rm -r ~/.config/field-notes
+```
+
+Then in Claude Code: `/plugin uninstall field-notes@field-notes`.
+Each project's `wiki/` folder stays; delete it yourself if you no longer need it.
+
+## Plugin files
+
+```
+field-notes/
+├── .claude-plugin/   plugin.json, marketplace.json
+├── hooks/hooks.json  SessionStart → session-start.sh, Stop → stop.sh
+├── commands/         wiki-init.md, brief.md
+├── skills/           wiki-keeper/SKILL.md
+├── scripts/          init.sh, install-schedule.sh, session-start.sh, stop.sh, collect.sh, nightly.sh
+└── templates/        CLAUDE.md, settings.json, config.sh (copied into each wiki/)
+```

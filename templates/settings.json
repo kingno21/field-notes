@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(./raw/**)",
+      "Edit(./CLAUDE.md)",
+      "Edit(./config.sh)",
+      "Edit(./.claude/**)",
+      "Bash",
+      "WebFetch",
+      "WebSearch"
+    ]
+  }
+}

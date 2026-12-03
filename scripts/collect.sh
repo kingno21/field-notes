@@ -1,0 +1,77 @@
+#!/bin/bash
+# Collects GitHub data for one client wiki without any AI call, so the nightly
+# AI run only reads small files. Usage: collect.sh <wiki dir> <since YYYY-MM-DD>
+# Writes raw/github/<today>.md (your PRs and reviews since <since>) and
+# raw/metrics/<today>.json (team PR metrics, last 28 days vs the 28 before).
+# Only repos listed in GH_REPOS (wiki/config.sh) are queried, so one client's
+# data never mixes with another's. Dates are Asia/Tokyo.
+set -u
+export TZ=Asia/Tokyo
+
+wiki=$1
+since=$2
+today=$(date +%F)
+GH_REPOS=""
+. "$wiki/config.sh"
+[ -n "$GH_REPOS" ] || { echo "collect: GH_REPOS empty in $wiki/config.sh, skipping GitHub"; exit 0; }
+mkdir -p "$wiki/raw/github" "$wiki/raw/metrics"
+
+# Prints a Markdown section of your authored and reviewed PRs in one repo that
+# were updated on or after $since.
+activity() {
+  local repo=$1
+  printf '## %s\n\n### Authored\n' "$repo"
+  gh search prs --repo "$repo" --author @me --updated ">=$since" --limit 50 \
+    --json number,title,state,url --jq '.[] | "- #\(.number) [\(.state)] \(.title) \(.url)"'
+  printf '\n### Reviewed\n'
+  gh search prs --repo "$repo" --reviewed-by @me --updated ">=$since" --limit 50 \
+    --json number,title,state,url --jq '.[] | "- #\(.number) [\(.state)] \(.title) \(.url)"'
+  printf '\n'
+}
+
+# Prints JSON PR metrics for one repo merged in a search window: count, median
+# hours from open to merge, median hours from open to the first human review by
+# someone else (bot and Copilot reviews would make the wait look like zero).
+window() {
+  local repo=$1 range=$2
+  gh pr list --repo "$repo" --state merged --search "merged:$range" --limit 300 \
+    --json createdAt,mergedAt,author,reviews |
+  jq '
+    def median: sort | if length == 0 then null
+      elif length % 2 == 1 then .[length / 2 | floor]
+      else (.[length / 2 - 1] + .[length / 2]) / 2 end | if . then (. * 10 | round) / 10 else . end;
+    def hours(a; b): ((b | fromdate) - (a | fromdate)) / 3600;
+    {
+      merged: length,
+      cycle_hours_median: [.[] | hours(.createdAt; .mergedAt)] | median,
+      first_review_hours_median: [.[] | .author.login as $me | .createdAt as $c
+        | [.reviews[] | select(.author.login != $me and (.author.login | test("bot|copilot"; "i") | not)) | .submittedAt] | min
+        | select(.) | hours($c; .)] | median
+    }'
+}
+
+# Prints JSON for one repo: the last 28 days, the 28 days before, and open
+# non-draft PRs that have waited more than 2 days without any review.
+metrics() {
+  local repo=$1
+  local d28 d56 d2
+  d28=$(date -v-28d +%F); d56=$(date -v-56d +%F); d2=$(date -v-2d +%FT%T%z)
+  jq -n --arg repo "$repo" \
+    --argjson now "$(window "$repo" ">=$d28")" \
+    --argjson prev "$(window "$repo" "$d56..$d28")" \
+    --argjson waiting "$(gh pr list --repo "$repo" --state open --limit 200 --json isDraft,createdAt,reviews \
+        --jq "[.[] | select((.isDraft | not) and (.reviews | length == 0) and (.createdAt < \"$(date -u -v-2d +%FT%TZ)\"))] | length")" \
+    '{repo: $repo, last_28d: $now, previous_28d: $prev, open_prs_waiting_review_over_2d: $waiting}'
+}
+
+{
+  printf '# GitHub activity since %s\n\n' "$since"
+  for r in $GH_REPOS; do activity "$r"; done
+} > "$wiki/raw/github/$today.md"
+
+{
+  for r in $GH_REPOS; do metrics "$r"; done
+} | jq -s --arg date "$today" '{date: $date, note: "PR-based proxies for DORA lead time and review wait", repos: .}' \
+  > "$wiki/raw/metrics/$today.json"
+
+echo "collect: wrote raw/github/$today.md and raw/metrics/$today.json"

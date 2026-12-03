@@ -1,0 +1,7 @@
+{
+  "name": "field-notes",
+  "owner": { "name": "kingno21" },
+  "plugins": [
+    { "name": "field-notes", "source": "./", "description": "Per-client local wiki kept by AI at 03:00 JST" }
+  ]
+}
