@@ -1,5 +1,7 @@
 # field-notes
 
+![field-notes: daily notes, GitHub activity and meeting notes feed a nightly AI run at 03:00 JST, which writes the morning brief, weekly review and monthly review](assets/overview.svg)
+
 A Claude Code plugin that keeps a private, local wiki for each client project.
 Every night at 03:00 JST it turns your notes and GitHub activity into a morning brief,
 a weekly review with suggestions, and a monthly review. During work hours it never
