@@ -2,7 +2,8 @@
 # Pulls the extra sources listed in wiki/sources.conf into raw/, without any AI call.
 # Usage: sources.sh <wiki dir>
 # Line formats in sources.conf (blank lines and lines starting with # are skipped):
-#   dir <name> <path>      copies text files changed since the last run into raw/local/<name>/,
+#   dir <name> <path>      (relative paths start at the folder holding wiki/)
+#                          copies text files changed since the last run into raw/local/<name>/,
 #                          keeping their relative paths (a mirror: newer copies replace older)
 #   cmd <name> <command>   runs the command from the wiki's parent folder and saves its
 #                          output to raw/cmd/<name>/<today>.md
@@ -14,11 +15,15 @@ wiki=$1
 conf="$wiki/sources.conf"
 [ -f "$conf" ] || exit 0
 today=$(date +%F)
-marker="$wiki/state/last-sources"
 
 # Copies changed text files from one local folder into raw/local/<name>/.
+# Each folder has its own marker (state/source-<name>), so a newly added folder
+# gets a full first copy even when the others were pulled before.
 pull_dir() {
   local name=$1 src=${2/#\~/$HOME} dest="$wiki/raw/local/$1" n=0 newer=()
+  local marker="$wiki/state/source-$1" started
+  started=$(date +%s)
+  case "$src" in /*) ;; *) src="$wiki/../$src" ;; esac
   [ -d "$src" ] || { echo "sources: dir $name: $src not found"; return; }
   [ -e "$marker" ] && newer=(-newer "$marker")
   while IFS= read -r f; do
@@ -28,6 +33,8 @@ pull_dir() {
     \( -name '*.md' -o -name '*.txt' -o -name '*.json' -o -name '*.yaml' -o -name '*.yml' \
        -o -name '*.csv' -o -name '*.html' -o -name '*.rst' -o -name '*.adoc' \) \
     -not -path '*/.git/*' -not -path '*/node_modules/*' | sed 's#^\./##')
+  mkdir -p "$wiki/state"
+  touch -t "$(date -r "$started" +%Y%m%d%H%M.%S)" "$marker"
   echo "sources: dir $name: $n file(s)"
 }
 
@@ -44,7 +51,6 @@ pull_cmd() {
   fi
 }
 
-started=$(date +%s)
 while read -r kind name rest; do
   case "$kind" in
     ''|\#*) ;;
@@ -54,5 +60,3 @@ while read -r kind name rest; do
     *) echo "sources: unknown type '$kind' in sources.conf" ;;
   esac
 done < "$conf"
-mkdir -p "$wiki/state"
-touch -t "$(date -r "$started" +%Y%m%d%H%M.%S)" "$marker"
