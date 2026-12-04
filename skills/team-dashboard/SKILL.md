@@ -5,6 +5,11 @@ description: Use in a project that has ./wiki when the user asks to see team per
 
 # Team dashboard
 
+0. If the user asks for fresh or latest numbers ("refresh", "re-fetch", "now"), first fetch
+   new data (no AI tokens, about 2 minutes on busy repos):
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/refresh.sh" wiki` (this also rebuilds the dashboard, so
+   skip step 1 and go to step 2)
+   Otherwise use the data from the last 03:00 run, and say how old it is.
 1. Build it (no AI needed; the script reads `wiki/raw/metrics/*.json`):
    `node "${CLAUDE_PLUGIN_ROOT}/scripts/dashboard.mjs" wiki`
 2. Open it for the user: `open wiki/pages/reports/dashboard.html`
