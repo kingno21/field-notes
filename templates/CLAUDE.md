@@ -105,6 +105,9 @@ judging individuals.
 
 ## Watch
 - Signals worth raising on Friday (one line each, with source)
+
+## Sources (only when a source failed)
+- Which source failed and how to fix it
 ```
 
 ### Monday plan → `reports/daily/YYYY-MM-DD.md`

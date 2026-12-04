@@ -42,9 +42,10 @@ activity() {
 # Uses GraphQL search in pages of 25 with only the review fields it needs, because
 # `gh pr list --json reviews` times out (HTTP 504) on busy repos. GitHub search
 # returns at most 1000 PRs per window, and only the first 20 reviews of each PR.
+# An optional third argument narrows the search, e.g. "author:@me" for your own PRs.
 window() {
-  local repo=$1 range=$2
-  gh api graphql --paginate -F q="repo:$repo is:pr is:merged merged:$range" -f query='
+  local repo=$1 range=$2 extra=${3:-}
+  gh api graphql --paginate -F q="repo:$repo is:pr is:merged merged:$range $extra" -f query='
     query($q: String!, $endCursor: String) {
       search(query: $q, type: ISSUE, first: 25, after: $endCursor) {
         pageInfo { hasNextPage endCursor }
@@ -67,7 +68,9 @@ window() {
 }
 
 # Prints JSON for one repo: the last 28 days, the 28 days before, and open
-# non-draft PRs that have waited more than 2 days without any review.
+# non-draft PRs that have waited more than 2 days without any review. The "me"
+# block holds the same numbers for your own PRs plus how many merged PRs you
+# reviewed, so you can compare yourself with the team without ranking anyone else.
 metrics() {
   local repo=$1
   local d28 d56 d2
@@ -77,7 +80,12 @@ metrics() {
     --argjson prev "$(window "$repo" "$d56..$d28")" \
     --argjson waiting "$(gh pr list --repo "$repo" --state open --limit 200 --json isDraft,createdAt,reviews \
         --jq "[.[] | select((.isDraft | not) and (.reviews | length == 0) and (.createdAt < \"$(date -u -v-2d +%FT%TZ)\"))] | length")" \
-    '{repo: $repo, last_28d: $now, previous_28d: $prev, open_prs_waiting_review_over_2d: $waiting}'
+    --argjson me_now "$(window "$repo" ">=$d28" "author:@me")" \
+    --argjson me_prev "$(window "$repo" "$d56..$d28" "author:@me")" \
+    --argjson reviewed "$(gh api graphql -F q="repo:$repo is:pr is:merged merged:>=$d28 reviewed-by:@me -author:@me" \
+        -f query='query($q: String!) { search(query: $q, type: ISSUE, first: 1) { issueCount } }' --jq '.data.search.issueCount')" \
+    '{repo: $repo, last_28d: $now, previous_28d: $prev, open_prs_waiting_review_over_2d: $waiting,
+      me: {last_28d: $me_now, previous_28d: $me_prev, reviewed_merged_prs_28d: $reviewed}}'
 }
 
 {

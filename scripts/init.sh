@@ -86,7 +86,7 @@ esac
 mkdir -p "$home_cfg/bin"
 touch "$home_cfg/projects"
 grep -qxF "$project" "$home_cfg/projects" || echo "$project" >> "$home_cfg/projects"
-command cp -f "$root/scripts/nightly.sh" "$root/scripts/collect.sh" "$root/scripts/sources.sh" "$home_cfg/bin/"
+command cp -f "$root/scripts/nightly.sh" "$root/scripts/collect.sh" "$root/scripts/sources.sh" "$root/scripts/dashboard.mjs" "$home_cfg/bin/"
 bash "$root/scripts/install-schedule.sh"
 
 . "$wiki/config.sh"

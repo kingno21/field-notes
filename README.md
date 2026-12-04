@@ -102,6 +102,7 @@ Running `/wiki-init` again never overwrites your files. It only refreshes the ni
 | Do | How |
 |---|---|
 | See today's brief | Start a session in the project, or run `/brief` |
+| See team performance | `/dashboard`, or ask "how is the team doing?": a local chart page with team numbers and your own beside them (no AI tokens) |
 | Ask about the client | "What's waiting on the vendor?", "Brief me for the client sync" |
 | Write your note | Fill in `wiki/raw/notes/YYYY-MM-DD.md` (Did / Learned / Decided / Blocked), or ask Claude: "write my daily note: …" |
 | Add a one-off source | Put meeting notes in `wiki/raw/meetings/` and specs or links in `wiki/raw/docs/`, or tell Claude "add this to the wiki: …" |
@@ -247,8 +248,8 @@ Each project's `wiki/` folder stays; delete it yourself if you no longer need it
 field-notes/
 ├── .claude-plugin/   plugin.json, marketplace.json
 ├── hooks/hooks.json  SessionStart → session-start.sh, Stop → stop.sh
-├── commands/         wiki-init.md, brief.md
-├── skills/           wiki-keeper/SKILL.md
-├── scripts/          init.sh, install-schedule.sh, session-start.sh, stop.sh, collect.sh, sources.sh, nightly.sh
+├── commands/         wiki-init.md, brief.md, dashboard.md
+├── skills/           wiki-keeper/SKILL.md, team-dashboard/SKILL.md
+├── scripts/          init.sh, install-schedule.sh, session-start.sh, stop.sh, collect.sh, sources.sh, nightly.sh, dashboard.mjs
 └── templates/        CLAUDE.md, settings.json, config.sh, sources.conf (copied into each wiki/)
 ```

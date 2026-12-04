@@ -10,6 +10,8 @@
 # Extra sources from wiki/sources.conf: dir and cmd lines are pulled by sources.sh
 # (no AI); mcp lines become a fetch step for this run, using only the servers in
 # MCP_CONFIG and the tools in MCP_ALLOW (config.sh), written to raw/mcp/<name>/.
+# Output of the no-AI collection steps goes into the prompt, so the report can name
+# failed sources (a "Sources" section) instead of failing silently in a log.
 # Usage: nightly.sh [project dir...]   (default: ~/.config/field-notes/projects)
 set -u
 
@@ -48,8 +50,10 @@ run_one() {
   local since
   since=$(cat "$wiki/state/last-run" 2>/dev/null || date -v-1d +%F)
 
-  bash "$here/collect.sh" "$wiki" "$since" < /dev/null
-  bash "$here/sources.sh" "$wiki" < /dev/null
+  local pulled
+  pulled=$( { bash "$here/collect.sh" "$wiki" "$since"; bash "$here/sources.sh" "$wiki"; } < /dev/null 2>&1 )
+  echo "$pulled"
+  node "$here/dashboard.mjs" "$wiki" || true
 
   local new
   if [ -e "$marker" ]; then
@@ -80,6 +84,13 @@ $(tasks)
 
 New raw files since the last run:
 ${new:-(none)}
+
+Collection log (GitHub and dir/cmd sources, before this run):
+${pulled:-(empty)}
+
+If any source failed (an error above, or an MCP fetch that fails or needs sign-in), add a
+\"Sources\" section at the end of today's report naming each failed source and the fix
+(for example: sign in again with /mcp). Leave the section out when everything worked.
 
 Read only what the tasks need. Do not ask questions; nobody is awake. Finish with one line: what you updated."
 
