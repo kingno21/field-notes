@@ -75,16 +75,26 @@ sources: [raw/github/2026-12-02.md]
 
 ## Report formats
 
+Reports cover the **whole team**, not only the engineer: what the team shipped, decided,
+and is blocked on, and where the team's process can improve. The engineer's own work is
+one section among them. Describe team work by area, issue, or PR, never by ranking or
+judging individuals.
+
 ### Morning brief (Tue–Fri) → `reports/daily/YYYY-MM-DD.md`
 
 ```markdown
 # Morning brief · YYYY-MM-DD (Day)
 
-## Yesterday
-- Did / Decided / Blocked (from the latest note and GitHub activity)
+## Team yesterday
+- Shipped: merged PRs and issues moved to Done, grouped by area (from raw/github, raw/mcp)
+- Decided: decisions from meetings and issue comments
+- Blocked / at risk: blocked issues, PRs waiting long for review, open questions
+
+## Me yesterday
+- Did / Decided / Blocked (from the latest note and my GitHub activity)
 
 ## Today: start here
-1. The three most useful things to do first, oldest blocker first
+1. The three most useful things to do first, for me or to unblock the team, oldest blocker first
 
 ## Team pulse (28-day, from raw/metrics)
 | Metric | Now | Trend | Note |
@@ -99,16 +109,18 @@ sources: [raw/github/2026-12-02.md]
 
 ### Monday plan → `reports/daily/YYYY-MM-DD.md`
 
-Same as the morning brief, but "Yesterday" covers last week's open items, and add
-"This week": deadlines, and the suggestions from Saturday's weekly review to raise.
+Same as the morning brief, but "Team yesterday" and "Me yesterday" cover last week's
+open items, and add "This week": team deadlines and releases, the current cycle, and the
+suggestions from Saturday's weekly review to raise.
 
 ### Weekly review (Saturday, covers Mon–Fri) → `reports/weekly/YYYY-Www.md`
 
 ```markdown
 # Weekly review · YYYY-Www
 
-## Week in 3 lines
-## Value delivered (including glue work)
+## Week in 3 lines (team)
+## Team: shipped, decided, blocked (by area)
+## Value I delivered (including glue work)
 ## Issues found this week
 | Area | Finding | Seen in | Severity |
 ## Suggestions ready to propose (at most 3, ranked by impact)
@@ -116,8 +128,8 @@ Same as the morning brief, but "Yesterday" covers last week's open items, and ad
    Data: the numbers or facts, with source
    Ask: the exact question to put to the client
    Offer: what the engineer can do
-## What you can do more (about the engineer only)
-## What should be fixed (team-level)
+## What the team should fix or improve (process, quality, security, speed)
+## What I can do more (about the engineer only)
 ## Waiting on · Next week's focus
 ```
 

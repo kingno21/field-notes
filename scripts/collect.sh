@@ -1,7 +1,7 @@
 #!/bin/bash
 # Collects GitHub data for one client wiki without any AI call, so the nightly
 # AI run only reads small files. Usage: collect.sh <wiki dir> <since YYYY-MM-DD>
-# Writes raw/github/<today>.md (your PRs and reviews since <since>) and
+# Writes raw/github/<today>.md (team merges plus your PRs and reviews since <since>) and
 # raw/metrics/<today>.json (team PR metrics, last 28 days vs the 28 before).
 # Only repos listed in GH_REPOS (wiki/config.sh) are queried, so one client's
 # data never mixes with another's. Dates use the Mac's local time zone.
@@ -20,14 +20,17 @@ for b in $REVIEW_BOTS; do bots="$bots|^$b\$"; done
 [ -n "$GH_REPOS" ] || { echo "collect: GH_REPOS empty in $wiki/config.sh, skipping GitHub"; exit 0; }
 mkdir -p "$wiki/raw/github" "$wiki/raw/metrics"
 
-# Prints a Markdown section of your authored and reviewed PRs in one repo that
-# were updated on or after $since.
+# Prints a Markdown section for one repo: the whole team's PRs merged on or after
+# $since (titles and links, no authors), then your authored and reviewed PRs.
 activity() {
   local repo=$1
-  printf '## %s\n\n### Authored\n' "$repo"
+  printf '## %s\n\n### Team: merged\n' "$repo"
+  gh search prs --repo "$repo" --merged ">=$since" --limit 100 \
+    --json number,title,url --jq '.[] | "- #\(.number) \(.title) \(.url)"'
+  printf '\n### Authored by me\n'
   gh search prs --repo "$repo" --author @me --updated ">=$since" --limit 50 \
     --json number,title,state,url --jq '.[] | "- #\(.number) [\(.state)] \(.title) \(.url)"'
-  printf '\n### Reviewed\n'
+  printf '\n### Reviewed by me\n'
   gh search prs --repo "$repo" --reviewed-by @me --updated ">=$since" --limit 50 \
     --json number,title,state,url --jq '.[] | "- #\(.number) [\(.state)] \(.title) \(.url)"'
   printf '\n'
