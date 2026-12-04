@@ -78,7 +78,9 @@ sources: [raw/github/2026-12-02.md]
 Reports cover the **whole team**, not only the engineer: what the team shipped, decided,
 and is blocked on, and where the team's process can improve. The engineer's own work is
 one section among them. Describe team work by area, issue, or PR, never by ranking or
-judging individuals.
+judging individuals. When reporting PR numbers, split them into **AI-assisted** and
+**no AI marker** (the `ai_assisted` and `no_ai_marker` blocks in `raw/metrics`), because
+much of a team's PR volume can come from AI agents and the two move differently.
 
 ### Morning brief (Tue–Fri) → `reports/daily/YYYY-MM-DD.md`
 
@@ -98,7 +100,7 @@ judging individuals.
 
 ## Team pulse (28-day, from raw/metrics)
 | Metric | Now | Trend | Note |
-| PRs merged | | vs previous 28 days | |
+| PRs merged (AI-assisted / no AI marker) | | vs previous 28 days | |
 | PR cycle time (median) | | | |
 | First review wait (median) | | | |
 | PRs waiting review > 2 days | | | |

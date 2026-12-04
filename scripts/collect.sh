@@ -43,13 +43,17 @@ activity() {
 # `gh pr list --json reviews` times out (HTTP 504) on busy repos. GitHub search
 # returns at most 1000 PRs per window, and only the first 20 reviews of each PR.
 # An optional third argument narrows the search, e.g. "author:@me" for your own PRs.
+# Each window is also split into ai_assisted (bot author, Claude Code or Devin-session
+# attribution in the body, or an agent branch prefix) and no_ai_marker (everything else;
+# people can use AI without a trace, so it is not called "human"). Devin and Codex review
+# badges in PR bodies are not counted: they mark reviews, not authorship.
 window() {
   local repo=$1 range=$2 extra=${3:-}
   gh api graphql --paginate -F q="repo:$repo is:pr is:merged merged:$range $extra" -f query='
     query($q: String!, $endCursor: String) {
       search(query: $q, type: ISSUE, first: 25, after: $endCursor) {
         pageInfo { hasNextPage endCursor }
-        nodes { ... on PullRequest { createdAt mergedAt author { login }
+        nodes { ... on PullRequest { createdAt mergedAt headRefName body author { login __typename }
           reviews(first: 20) { nodes { author { login } submittedAt } } } }
       }
     }' --jq '.data.search.nodes[] | .reviews = .reviews.nodes' |
@@ -58,13 +62,17 @@ window() {
       elif length % 2 == 1 then .[length / 2 | floor]
       else (.[length / 2 - 1] + .[length / 2]) / 2 end | if . then (. * 10 | round) / 10 else . end;
     def hours(a; b): ((b | fromdate) - (a | fromdate)) / 3600;
-    {
+    def ai: (.author.__typename == "Bot")
+      or ((.body // "") | test("Generated with \\[Claude Code\\]|claude\\.com/claude-code|Co-Authored-By: Claude|app\\.devin\\.ai/sessions"; "i"))
+      or ((.headRefName // "") | test("^(claude|devin|codex|cursor)/"; "i"));
+    def stats: {
       merged: length,
       cycle_hours_median: [.[] | hours(.createdAt; .mergedAt)] | median,
       first_review_hours_median: [.[] | .author.login as $me | .createdAt as $c
         | [.reviews[] | select(.author != null) | select(.author.login != $me and (.author.login | test($bots; "i") | not)) | .submittedAt] | min
         | select(.) | hours($c; .)] | median
-    }'
+    };
+    stats + { ai_assisted: (map(select(ai)) | stats), no_ai_marker: (map(select(ai | not)) | stats) }'
 }
 
 # Prints JSON for one repo: the last 28 days, the 28 days before, and open

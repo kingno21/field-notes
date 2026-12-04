@@ -1,6 +1,6 @@
 {
   "name": "field-notes",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Per-client local wiki kept by AI at 03:00 local time: morning brief, weekly review, team PR metrics and suggestions. No AI calls during work hours.",
   "author": { "name": "kingno21", "url": "https://github.com/kingno21" },
   "homepage": "https://github.com/kingno21/field-notes",
